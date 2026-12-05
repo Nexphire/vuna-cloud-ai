@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "VunaCloud AI"
+description = "Agro-intelligence and market matching for Zimbabwean farmers and bulk buyers, with farm plots, crop alerts, harvest listings, and environmental insights."
+version = "1.0.0"
+id = "artifacts/vuna-cloud-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18715
+
+[services.development]
+run = "pnpm --filter @workspace/vuna-cloud-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/vuna-cloud-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/vuna-cloud-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18715"
+BASE_PATH = "/"

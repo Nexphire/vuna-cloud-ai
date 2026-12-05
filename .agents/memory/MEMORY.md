@@ -1,0 +1,1 @@
+- [Leaflet stacking](leaflet-stacking.md) — Leaflet panes use z-index 400–1000; map container must isolate or modals render underneath it.

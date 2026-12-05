@@ -1,0 +1,729 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: vuna
+    description: Farm, market, alert, and environmental data
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /users:
+    get:
+      operationId: listUsers
+      tags: [vuna]
+      summary: List demo farmer and buyer profiles
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+  /dashboard:
+    get:
+      operationId: getDashboard
+      tags: [vuna]
+      summary: Get the marketplace overview
+      parameters:
+        - name: role
+          in: query
+          schema:
+            $ref: "#/components/schemas/UserRole"
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Summary counts for the dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+  /farm-plots:
+    get:
+      operationId: listFarmPlots
+      tags: [vuna]
+      summary: List farm plots
+      parameters:
+        - name: province
+          in: query
+          schema:
+            type: string
+        - name: cropType
+          in: query
+          schema:
+            type: string
+        - name: farmerId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Farm plots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FarmPlot"
+    post:
+      operationId: createFarmPlot
+      tags: [vuna]
+      summary: Create a farm plot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmPlotInput"
+      responses:
+        "201":
+          description: Created farm plot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FarmPlot"
+  /farm-plots/{plotId}:
+    patch:
+      operationId: updateFarmPlot
+      tags: [vuna]
+      summary: Update a farm plot
+      parameters:
+        - name: plotId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FarmPlotUpdate"
+      responses:
+        "200":
+          description: Updated farm plot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FarmPlot"
+        "404":
+          description: Farm plot not found
+  /farm-plots/{plotId}/records:
+    get:
+      operationId: listPlotRecords
+      tags: [vuna]
+      summary: List journal entries (photos, developments, issues, measurements) for a plot
+      parameters:
+        - name: plotId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Plot journal entries, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlotRecord"
+    post:
+      operationId: createPlotRecord
+      tags: [vuna]
+      summary: Add a journal entry to a plot
+      parameters:
+        - name: plotId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlotRecordInput"
+      responses:
+        "201":
+          description: Created journal entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlotRecord"
+        "404":
+          description: Farm plot not found
+  /pest-alerts:
+    get:
+      operationId: listPestAlerts
+      tags: [vuna]
+      summary: List pest and disease alerts
+      parameters:
+        - name: province
+          in: query
+          schema:
+            type: string
+        - name: cropType
+          in: query
+          schema:
+            type: string
+        - name: severity
+          in: query
+          schema:
+            $ref: "#/components/schemas/AlertSeverity"
+      responses:
+        "200":
+          description: Pest and disease alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PestAlert"
+    post:
+      operationId: createPestAlert
+      tags: [vuna]
+      summary: Create a pest or disease alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PestAlertInput"
+      responses:
+        "201":
+          description: Created alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PestAlert"
+  /pest-alerts/analyze:
+    post:
+      operationId: analyzePestImage
+      tags: [vuna]
+      summary: Analyze a crop image with AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PestImageAnalysisInput"
+      responses:
+        "200":
+          description: AI-assisted image assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PestImageAnalysis"
+  /pest-alerts/{alertId}:
+    get:
+      operationId: getPestAlert
+      tags: [vuna]
+      summary: Get one pest or disease alert with reporter and plot context
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Alert detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PestAlertDetail"
+        "404":
+          description: Alert not found
+  /pest-alerts/assistant:
+    post:
+      operationId: askCropAssistant
+      tags: [vuna]
+      summary: Ask follow-up questions about an image assessment or field alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CropAssistantInput"
+      responses:
+        "200":
+          description: Assistant reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CropAssistantReply"
+  /harvest-listings:
+    get:
+      operationId: listHarvestListings
+      tags: [vuna]
+      summary: Search harvest listings
+      parameters:
+        - name: cropType
+          in: query
+          schema:
+            type: string
+        - name: province
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/ListingStatus"
+      responses:
+        "200":
+          description: Harvest listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HarvestListing"
+    post:
+      operationId: createHarvestListing
+      tags: [vuna]
+      summary: Create a harvest listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HarvestListingInput"
+      responses:
+        "201":
+          description: Created harvest listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HarvestListing"
+  /harvest-listings/{listingId}:
+    patch:
+      operationId: updateHarvestListing
+      tags: [vuna]
+      summary: Update a harvest listing
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HarvestListingUpdate"
+      responses:
+        "200":
+          description: Updated harvest listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HarvestListing"
+        "404":
+          description: Harvest listing not found
+  /environment:
+    get:
+      operationId: getPlotEnvironment
+      tags: [vuna]
+      summary: Get weather and the latest satellite observation
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: longitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+      responses:
+        "200":
+          description: Environmental data and source timestamps
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlotEnvironment"
+  /forecast:
+    get:
+      operationId: getWeatherForecast
+      tags: [vuna]
+      summary: Daily weather forecast (up to 7 days) for a location
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: longitude
+          in: query
+          required: true
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+      responses:
+        "200":
+          description: Daily forecast
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherForecast"
+        "502":
+          description: Forecast provider unavailable
+components:
+  schemas:
+    ForecastDay:
+      type: object
+      required: [date, minTempC, maxTempC, precipitationMm, maxWindKmh, humidityPercent, symbol]
+      properties:
+        date: { type: string, format: date }
+        minTempC: { type: ["number", "null"] }
+        maxTempC: { type: ["number", "null"] }
+        precipitationMm: { type: number }
+        maxWindKmh: { type: ["number", "null"] }
+        humidityPercent: { type: ["number", "null"] }
+        symbol: { type: ["string", "null"] }
+    WeatherForecast:
+      type: object
+      required: [latitude, longitude, issuedAt, source, days]
+      properties:
+        latitude: { type: number }
+        longitude: { type: number }
+        issuedAt: { type: ["string", "null"], format: date-time }
+        source: { type: string }
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForecastDay"
+    AppLanguage:
+      type: string
+      enum: [en, sn]
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    UserRole:
+      type: string
+      enum: [farmer, buyer]
+    AlertSeverity:
+      type: string
+      enum: [low, moderate, high, critical]
+    ListingStatus:
+      type: string
+      enum: [open, reserved, closed]
+    User:
+      type: object
+      required: [id, role, fullName, email]
+      properties:
+        id: { type: string, format: uuid }
+        role: { $ref: "#/components/schemas/UserRole" }
+        fullName: { type: string }
+        email: { type: string, format: email }
+        phone: { type: ["string", "null"] }
+        organization: { type: ["string", "null"] }
+        province: { type: ["string", "null"] }
+        district: { type: ["string", "null"] }
+    FarmPlot:
+      type: object
+      required: [id, farmerId, name, province, district, cropType, acreage, latitude, longitude, ndviScore, ndviObservedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        farmerId: { type: string, format: uuid }
+        name: { type: string }
+        province: { type: string }
+        district: { type: string }
+        cropType: { type: string }
+        acreage: { type: number }
+        latitude: { type: number }
+        longitude: { type: number }
+        ndviScore: { type: ["number", "null"], minimum: 0, maximum: 1 }
+        ndviObservedAt: { type: ["string", "null"], format: date-time }
+        plantedOn: { type: ["string", "null"], format: date }
+        growthStage: { type: ["string", "null"], maxLength: 60 }
+        expectedYieldTonnes: { type: ["number", "null"], minimum: 0 }
+        soilType: { type: ["string", "null"], maxLength: 60 }
+        irrigation: { type: ["string", "null"], maxLength: 60 }
+        createdAt: { type: string, format: date-time }
+    FarmPlotInput:
+      type: object
+      required: [farmerId, name, province, district, cropType, acreage, latitude, longitude]
+      properties:
+        farmerId: { type: string, format: uuid }
+        name: { type: string, minLength: 1 }
+        province: { type: string, minLength: 1 }
+        district: { type: string, minLength: 1 }
+        cropType: { type: string, minLength: 1 }
+        acreage: { type: number, exclusiveMinimum: 0 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        plantedOn: { type: ["string", "null"], format: date }
+        growthStage: { type: ["string", "null"], maxLength: 60 }
+        expectedYieldTonnes: { type: ["number", "null"], minimum: 0 }
+        soilType: { type: ["string", "null"], maxLength: 60 }
+        irrigation: { type: ["string", "null"], maxLength: 60 }
+    FarmPlotUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        province: { type: string, minLength: 1 }
+        district: { type: string, minLength: 1 }
+        cropType: { type: string, minLength: 1 }
+        acreage: { type: number, exclusiveMinimum: 0 }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        plantedOn: { type: ["string", "null"], format: date }
+        growthStage: { type: ["string", "null"], maxLength: 60 }
+        expectedYieldTonnes: { type: ["number", "null"], minimum: 0 }
+        soilType: { type: ["string", "null"], maxLength: 60 }
+        irrigation: { type: ["string", "null"], maxLength: 60 }
+    PlotRecordKind:
+      type: string
+      enum: [photo, development, issue, measurement]
+    PlotRecord:
+      type: object
+      required: [id, plotId, authorUserId, authorName, kind, title, note, imageUrl, severity, metricLabel, metricValue, metricUnit, recordedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        plotId: { type: string, format: uuid }
+        authorUserId: { type: ["string", "null"], format: uuid }
+        authorName: { type: ["string", "null"] }
+        kind: { $ref: "#/components/schemas/PlotRecordKind" }
+        title: { type: string }
+        note: { type: ["string", "null"] }
+        imageUrl: { type: ["string", "null"] }
+        severity:
+          oneOf:
+            - $ref: "#/components/schemas/AlertSeverity"
+            - type: "null"
+        metricLabel: { type: ["string", "null"] }
+        metricValue: { type: ["number", "null"] }
+        metricUnit: { type: ["string", "null"] }
+        recordedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    PlotRecordInput:
+      type: object
+      required: [kind, title]
+      properties:
+        authorUserId: { type: ["string", "null"], format: uuid }
+        kind:
+          type: string
+          enum: [development, issue, measurement]
+        title: { type: string, minLength: 1, maxLength: 120 }
+        note: { type: ["string", "null"], maxLength: 2000 }
+        severity:
+          oneOf:
+            - $ref: "#/components/schemas/AlertSeverity"
+            - type: "null"
+        metricLabel: { type: ["string", "null"], maxLength: 60 }
+        metricValue: { type: ["number", "null"] }
+        metricUnit: { type: ["string", "null"], maxLength: 20 }
+        recordedAt: { type: string, format: date-time }
+    PestAlert:
+      type: object
+      required: [id, plotId, reporterUserId, province, cropType, severity, imageUrl, diagnosis, confidence, observedAt, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        plotId: { type: ["string", "null"], format: uuid }
+        reporterUserId: { type: ["string", "null"], format: uuid }
+        province: { type: string }
+        cropType: { type: string }
+        severity: { $ref: "#/components/schemas/AlertSeverity" }
+        imageUrl: { type: ["string", "null"], format: uri }
+        diagnosis: { type: ["string", "null"] }
+        confidence: { type: ["number", "null"], minimum: 0, maximum: 1 }
+        guidance: { type: ["string", "null"] }
+        observedAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    PestAlertDetail:
+      allOf:
+        - $ref: "#/components/schemas/PestAlert"
+        - type: object
+          required: [reporterName, reporterOrganization, plot]
+          properties:
+            reporterName: { type: ["string", "null"] }
+            reporterOrganization: { type: ["string", "null"] }
+            plot:
+              oneOf:
+                - $ref: "#/components/schemas/FarmPlot"
+                - type: "null"
+    PestAlertInput:
+      type: object
+      required: [province, cropType, severity, observedAt]
+      properties:
+        plotId: { type: ["string", "null"], format: uuid }
+        reporterUserId: { type: ["string", "null"], format: uuid }
+        province: { type: string, minLength: 1 }
+        cropType: { type: string, minLength: 1 }
+        severity: { $ref: "#/components/schemas/AlertSeverity" }
+        imageUrl: { type: ["string", "null"], format: uri }
+        diagnosis: { type: ["string", "null"] }
+        confidence: { type: ["number", "null"], minimum: 0, maximum: 1 }
+        guidance: { type: ["string", "null"], maxLength: 4000 }
+        observedAt: { type: string, format: date-time }
+    PestImageAnalysisInput:
+      type: object
+      required: [imageBase64, mimeType]
+      properties:
+        language: { $ref: "#/components/schemas/AppLanguage" }
+        imageBase64: { type: string, minLength: 1 }
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+    CropAssistantMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content: { type: string, minLength: 1, maxLength: 2000 }
+    CropAssistantInput:
+      type: object
+      required: [messages, context]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/CropAssistantMessage"
+        context:
+          type: object
+          required: [cropType]
+          properties:
+            cropType: { type: string, minLength: 1, maxLength: 80 }
+            province: { type: ["string", "null"], maxLength: 80 }
+            likelyIssue: { type: ["string", "null"], maxLength: 500 }
+            severity:
+              oneOf:
+                - $ref: "#/components/schemas/AlertSeverity"
+                - type: "null"
+            confidence: { type: ["number", "null"], minimum: 0, maximum: 1 }
+            guidance: { type: ["string", "null"], maxLength: 4000 }
+        language: { $ref: "#/components/schemas/AppLanguage" }
+        imageBase64: { type: ["string", "null"] }
+        mimeType:
+          oneOf:
+            - type: string
+              enum: [image/jpeg, image/png, image/webp]
+            - type: "null"
+    CropAssistantReply:
+      type: object
+      required: [reply]
+      properties:
+        reply: { type: string }
+    PestImageAnalysis:
+      type: object
+      required: [likelyIssue, severity, confidence, guidance, disclaimer]
+      properties:
+        likelyIssue: { type: string }
+        severity: { $ref: "#/components/schemas/AlertSeverity" }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        guidance: { type: string }
+        disclaimer: { type: string }
+    HarvestListing:
+      type: object
+      required: [id, farmerId, farmerName, plotId, cropType, estimatedTonnage, harvestDate, askingPricePerTonne, currencyCode, status, province, district, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        farmerId: { type: string, format: uuid }
+        farmerName: { type: string }
+        plotId: { type: ["string", "null"], format: uuid }
+        cropType: { type: string }
+        estimatedTonnage: { type: number }
+        harvestDate: { type: string, format: date }
+        askingPricePerTonne: { type: number }
+        currencyCode: { type: string, minLength: 3, maxLength: 3 }
+        status: { $ref: "#/components/schemas/ListingStatus" }
+        province: { type: string }
+        district: { type: string }
+        createdAt: { type: string, format: date-time }
+    HarvestListingInput:
+      type: object
+      required: [farmerId, cropType, estimatedTonnage, harvestDate, askingPricePerTonne, currencyCode]
+      properties:
+        farmerId: { type: string, format: uuid }
+        plotId: { type: ["string", "null"], format: uuid }
+        cropType: { type: string, minLength: 1 }
+        estimatedTonnage: { type: number, exclusiveMinimum: 0 }
+        harvestDate: { type: string, format: date }
+        askingPricePerTonne: { type: number, minimum: 0 }
+        currencyCode: { type: string, minLength: 3, maxLength: 3 }
+    HarvestListingUpdate:
+      type: object
+      properties:
+        cropType: { type: string, minLength: 1 }
+        estimatedTonnage: { type: number, exclusiveMinimum: 0 }
+        harvestDate: { type: string, format: date }
+        askingPricePerTonne: { type: number, minimum: 0 }
+        currencyCode: { type: string, minLength: 3, maxLength: 3 }
+        status: { $ref: "#/components/schemas/ListingStatus" }
+    DashboardSummary:
+      type: object
+      required: [farmerCount, buyerCount, plotCount, openListingCount, openTonnage, highSeverityAlertCount, averageNdvi]
+      properties:
+        farmerCount: { type: integer }
+        buyerCount: { type: integer }
+        plotCount: { type: integer }
+        openListingCount: { type: integer }
+        openTonnage: { type: number }
+        highSeverityAlertCount: { type: integer }
+        averageNdvi: { type: ["number", "null"], minimum: 0, maximum: 1 }
+    PlotEnvironment:
+      type: object
+      required: [latitude, longitude, weatherSource, weatherObservedAt, temperatureC, precipitationMm, windSpeedKmh, ndviSource, ndviObservedAt, ndviScore, ndviStatus]
+      properties:
+        latitude: { type: number }
+        longitude: { type: number }
+        weatherSource: { type: string }
+        weatherObservedAt: { type: ["string", "null"], format: date-time }
+        temperatureC: { type: ["number", "null"] }
+        precipitationMm: { type: ["number", "null"] }
+        windSpeedKmh: { type: ["number", "null"] }
+        ndviSource: { type: ["string", "null"] }
+        ndviObservedAt: { type: ["string", "null"], format: date-time }
+        ndviScore: { type: ["number", "null"], minimum: 0, maximum: 1 }
+        ndviStatus: { type: string, enum: [available, no_recent_scene, unavailable] }
+
